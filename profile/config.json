@@ -1,0 +1,77 @@
+{
+  "username": "kuldeepdevx",
+  "name": "Kuldeep Girase",
+  "role": "Software Engineering, AI & ML",
+  "location": "Pune, India",
+  "avatar": "profile/avatar.png",
+
+  "about": [
+    {
+      "date": "About",
+      "message": "Third-year B.Tech student in Electronics & Computer Engineering."
+    },
+    {
+      "date": "Interest",
+      "message": "Interested in Software Engineering, Artificial Intelligence, and Machine Learning."
+    },
+    {
+      "date": "Focus",
+      "message": "Building practical software solutions and exploring intelligent systems."
+    }
+  ],
+
+  "stack": [
+    "Java",
+    "Data Structures & Algorithms",
+    "C++",
+    "Python",
+    "Artificial Intelligence",
+    "Machine Learning",
+    "LLMs",
+    "Git",
+    "GitHub",
+    "Linux"
+  ],
+
+  "projects": [
+    {
+      "name": "certagate-rag",
+      "url": "https://github.com/kuldeepdevx/certagate-rag",
+      "description": "Evidence-aware RAG system for hallucination detection and mitigation.",
+      "language": "Python",
+      "tags": ["RAG", "LLM", "AI"]
+    }
+  ],
+
+  "links": [
+    {
+      "label": "GitHub",
+      "icon": "github",
+      "url": "https://github.com/kuldeepdevx"
+    },
+    {
+      "label": "LinkedIn",
+      "icon": "linkedin",
+      "url": "https://www.linkedin.com/in/kuldeepgirase"
+    }
+  ],
+
+  "theme": {
+    "light": {
+      "card": "#FBF3EC",
+      "border": "#EAD3CC",
+      "text": "#1E0B0C",
+      "muted": "#7A5E5A",
+      "squares": ["#F1E2DD", "#F7C6BF", "#F08A80", "#E1141A", "#9A0B10"],
+      "avatarShades": ["#F1E2DD", "#F6D4CE", "#F5B3AA", "#EE8278", "#E1141A", "#BA1016", "#7E090D"]
+    },
+    "dark": {
+      "card": "#140A0B",
+      "border": "#2E1A1C",
+      "text": "#FBF3EC",
+      "muted": "#A98F8B",
+      "squares": ["#24100F", "#5A0D12", "#9A1218", "#E1141A", "#FF5A5E"],
+      "avatarShades": ["#24100F", "#420B0F", "#6B0F14", "#9A1218", "#C9141A", "#EB2B30", "#FF787B"]
+    }
+  }
+}
