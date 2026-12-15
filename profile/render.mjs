@@ -100,7 +100,7 @@ async function loadFonts() {
 }
 
 async function fontFaceCss(usedText) {
-  const uniqueChars = [...new Set(`${usedText} 0123456789.-—→`)].join('');
+  const uniqueChars = [...new Set(`${usedText} 0123456789.-—→›[]`)].join('');
   let css = '';
   try {
     if (font400Buf) {
@@ -292,16 +292,16 @@ function buildSampleData(username) {
       },
     },
     languages: [
-      { name: 'Python', percent: 48 },
-      { name: 'C++', percent: 24 },
-      { name: 'JavaScript', percent: 14 },
-      { name: 'Shell', percent: 8 },
-      { name: 'Markdown', percent: 6 },
+      { name: 'Python', percent: 48, color: '#3572A5' },
+      { name: 'C++', percent: 24, color: '#f34b7d' },
+      { name: 'Java', percent: 14, color: '#b07219' },
+      { name: 'Shell', percent: 8, color: '#89e051' },
+      { name: 'Markdown', percent: 6, color: '#083fa1' },
     ],
   };
 }
 
-// ---------- Sharp 40x40 Avatar Grid (Background OFF, Crisp Dark Facial Contrast) ----------
+// ---------- Sharp 40x40 Avatar Grid (Background OFF, Crisp Dark Face Blocks) ----------
 
 async function readAvatarGrid(avatarRelPath) {
   const candidates = [
@@ -453,33 +453,17 @@ async function wrapSvg({
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">
   ${defs ? `<defs>${defs}</defs>` : ''}
-  <style>
+  <style><![CDATA[
     ${fontCss}
     text { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
     .card-bg { fill: ${palette.card}; stroke: ${palette.border}; stroke-width: 2; }
     .txt { fill: ${palette.text}; }
     .muted { fill: ${palette.muted}; }
-    .sq { opacity: 1; }
+    .type-shutter { opacity: 0; }
     @media (prefers-reduced-motion: no-preference) {
-      @keyframes springPop {
-        0% { opacity: 0; transform: scale(0.25); }
-        68% { opacity: 1; transform: scale(1.12); }
-        100% { opacity: 1; transform: scale(1); }
-      }
-      @keyframes smoothRise {
-        0% { opacity: 0; transform: translateY(14px); }
-        100% { opacity: 1; transform: translateY(0); }
-      }
-      @keyframes slideRight {
-        0% { opacity: 0; transform: translateX(-18px); }
-        100% { opacity: 1; transform: translateX(0); }
-      }
-      .sq-pop { transform-box: fill-box; transform-origin: center; animation: springPop 0.65s cubic-bezier(.22,1,.36,1) both; }
-      .fade-in { animation: smoothRise 0.72s cubic-bezier(.22,1,.36,1) both; }
-      .slide-in { animation: slideRight 0.68s cubic-bezier(.22,1,.36,1) both; }
       ${extraCss}
     }
-  </style>
+  ]]></style>
   ${frameRect}
   ${body}
 </svg>`;
@@ -492,7 +476,7 @@ function sampleBadge(palette, x, y) {
   </g>`;
 }
 
-// ---------- 1. Header Card (Biometric Laser Scan + Matrix Rain + Terminal Cursor) ----------
+// ---------- 1. Header Card (Magnetic Scatter Implosion + RGB Chromatic Glitch + Typewriter) ----------
 
 async function renderHeader(config, avatarGrid, palette, mode) {
   const firstName = (config.name || config.username || 'DEV')
@@ -513,21 +497,59 @@ async function renderHeader(config, avatarGrid, palette, mode) {
       ? [null, '#F5DDD9', '#D6A19E', '#A86264', '#6E2E33', '#3D1518', '#1C0A0C']
       : [null, '#E7C1BC', '#C7807D', '#943F42', '#5E1E22', '#310F11', '#140607'];
 
-  // Avatar pixels materialize row-by-row right behind the biometric laser scanner
-  const avatarParts = [];
+  // 12 deterministic magnetic scatter trajectories so face blocks implode from all angles
+  const vectors = [
+    [-58, -44, -48],
+    [62, -38, 52],
+    [-64, 34, 42],
+    [54, 46, -55],
+    [0, -62, 35],
+    [0, 62, -35],
+    [-70, 0, -60],
+    [70, 0, 60],
+    [-42, -56, 30],
+    [46, 52, -30],
+    [-48, 50, -40],
+    [52, -50, 40],
+  ];
+
+  const scatterCss = vectors
+    .map(
+      ([dx, dy, rot], idx) => `
+      @keyframes mag-${idx} {
+        0% { opacity: 0; transform: translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(0.18); }
+        68% { opacity: 1; transform: translate(${(-dx * 0.06).toFixed(1)}px, ${(-dy * 0.06).toFixed(1)}px) rotate(${(-rot * 0.08).toFixed(1)}deg) scale(1.1); }
+        100% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+      }
+      .s-${idx} { transform-box: fill-box; transform-origin: center; animation: mag-${idx} 0.95s cubic-bezier(.16,1,.3,1) both; }`
+    )
+    .join('\n');
+
+  // Split avatar into normal rows + 2 narrow glitch-slice bands that twitch horizontally
+  const staticAvatar = [];
+  const sliceA = [];
+  const sliceB = [];
+
   for (let y = 0; y < 40; y++) {
     for (let x = 0; x < 40; x++) {
       const level = avatarGrid[y][x];
       if (level === 0) continue; // Background completely OFF
       const fill = portraitShades[level] || portraitShades[6];
-      const delay = (0.08 + y * 0.028 + Math.abs(x - 20) * 0.004).toFixed(2);
-      avatarParts.push(
-        `<rect class="sq bio-px" x="${(ox + x * cell).toFixed(1)}" y="${(oy + y * cell).toFixed(1)}" width="${sq}" height="${sq}" rx="1.4" fill="${fill}" style="animation-delay:${delay}s"/>`
-      );
+      const vIdx = (x * 7 + y * 13) % vectors.length;
+      const distFromCenter = Math.hypot(x - 19.5, y - 19.5);
+      const delay = (0.04 + distFromCenter * 0.022).toFixed(2);
+      const rect = `<rect class="s-${vIdx}" x="${(ox + x * cell).toFixed(1)}" y="${(oy + y * cell).toFixed(1)}" width="${sq}" height="${sq}" rx="1.4" fill="${fill}" style="animation-delay:${delay}s"/>`;
+      if (y >= 11 && y <= 14) {
+        sliceA.push(rect);
+      } else if (y >= 24 && y <= 26) {
+        sliceB.push(rect);
+      } else {
+        staticAvatar.push(rect);
+      }
     }
   }
 
-  // Right: 5x7 pixel font name with Matrix rain background & holographic energy ripple
+  // Right: 5x7 pixel font name with RGB Chromatic Aberration Glitch (Cyan + Red + Foreground)
   const cols = 48;
   const rows = 9;
   const gx = 414;
@@ -550,107 +572,119 @@ async function renderHeader(config, avatarGrid, palette, mode) {
     }
   }
 
-  const gridParts = [];
+  const bgCells = [];
+  const letterCyan = [];
+  const letterRed = [];
+  const letterMain = [];
+  const litColor = palette.squares[mode === 'dark' ? 4 : 3];
+
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const isLetter = nameBitmap.has(`${c},${r}`);
       const x = gx + c * gStep;
       const y = gy + r * gStep;
-      const colSeed = seededRand(c * 29 + 11);
-      const baseFill = palette.squares[colSeed > 0.65 ? 2 : 1];
-
+      const isLetter = nameBitmap.has(`${c},${r}`);
+      const baseFill = palette.squares[seededRand(c * 17 + r * 23) > 0.6 ? 1 : 0];
+      bgCells.push(
+        `<rect x="${x}" y="${y}" width="${gSize}" height="${gSize}" rx="3" fill="${baseFill}" opacity="${isLetter ? '0.35' : '0.42'}"/>`
+      );
       if (isLetter) {
-        const enterDelay = (0.18 + c * 0.024).toFixed(2);
-        const rippleDelay = (c * 0.065 + r * 0.04).toFixed(2);
-        const litColor = palette.squares[mode === 'dark' ? 4 : 3];
-        gridParts.push(
-          `<rect x="${x}" y="${y}" width="${gSize}" height="${gSize}" rx="3" fill="${palette.squares[0]}" opacity="0.45"/>` +
-            `<g class="name-enter" style="animation-delay:${enterDelay}s">` +
-            `<rect class="name-wave" x="${x}" y="${y}" width="${gSize}" height="${gSize}" rx="3" fill="${litColor}" style="animation-delay:${rippleDelay}s"/>` +
-            `</g>`
-        );
-      } else {
-        // Matrix digital rain: staggered top-to-bottom column drops
-        const rainDelay = ((colSeed * 4.2 + r * 0.16) % 4.5).toFixed(2);
-        gridParts.push(
-          `<rect class="rain-sq" x="${x}" y="${y}" width="${gSize}" height="${gSize}" rx="3" fill="${baseFill}" style="animation-delay:${rainDelay}s"/>`
+        const flipDelay = (0.15 + c * 0.022).toFixed(2);
+        letterCyan.push(`<rect x="${x}" y="${y}" width="${gSize}" height="${gSize}" rx="3" fill="#00E5FF"/>`);
+        letterRed.push(`<rect x="${x}" y="${y}" width="${gSize}" height="${gSize}" rx="3" fill="#FF1744"/>`);
+        letterMain.push(
+          `<rect class="flip-px" x="${x}" y="${y}" width="${gSize}" height="${gSize}" rx="3" fill="${litColor}" style="animation-delay:${flipDelay}s"/>`
         );
       }
     }
   }
 
-  const laserColor = palette.squares[mode === 'dark' ? 4 : 3];
+  const roleTrunc = truncate(role, 54);
   const cursorX = Math.round(414 + location.length * 10.3 + 8);
 
   const defs = `
-    <clipPath id="avatar-box">
-      <rect x="${ox}" y="${oy}" width="320" height="320" rx="12"/>
+    <clipPath id="hdr-avatar-clip">
+      <rect x="14" y="16" width="380" height="388" rx="16"/>
     </clipPath>
-    <linearGradient id="laser-grad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${laserColor}" stop-opacity="0"/>
-      <stop offset="48%" stop-color="${laserColor}" stop-opacity="0.9"/>
-      <stop offset="52%" stop-color="#FFFFFF" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="${laserColor}" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="hdr-glow" x="-20%" y="-40%" width="140%" height="180%">
-      <feGaussianBlur stdDeviation="3.5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
+    <pattern id="crt-lines" width="4" height="6" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.5" fill="${mode === 'dark' ? '#000000' : '#FFFFFF'}" opacity="${mode === 'dark' ? '0.28' : '0.22'}"/>
+    </pattern>
   `;
 
   const extraCss = `
-    @keyframes bioReveal {
-      0% { opacity: 0; transform: scale(0.15); }
-      72% { opacity: 1; transform: scale(1.16); }
-      100% { opacity: 1; transform: scale(1); }
+    ${scatterCss}
+    @keyframes pixelSlam {
+      0% { opacity: 0; transform: scaleY(0.05) skewX(-24deg); }
+      72% { opacity: 1; transform: scaleY(1.15) skewX(6deg); }
+      100% { opacity: 1; transform: scaleY(1) skewX(0deg); }
     }
-    @keyframes laserSweep {
-      0% { transform: translateY(-28px); opacity: 0; }
-      5% { opacity: 1; }
-      22% { transform: translateY(336px); opacity: 0.95; }
-      25%, 100% { transform: translateY(336px); opacity: 0; }
+    @keyframes glitchCyan {
+      0%, 82%, 95%, 100% { transform: translate(0, 0); opacity: 0; }
+      84% { transform: translate(-7px, -2px); opacity: 0.85; }
+      86% { transform: translate(4px, 1px); opacity: 0.65; }
+      88% { transform: translate(-5px, 2px); opacity: 0.9; }
+      91% { transform: translate(2px, -1px); opacity: 0.5; }
     }
-    @keyframes nameEnter {
-      0% { opacity: 0; transform: scale(0.25); }
-      68% { opacity: 1; transform: scale(1.14); }
-      100% { opacity: 1; transform: scale(1); }
+    @keyframes glitchRed {
+      0%, 82%, 95%, 100% { transform: translate(0, 0); opacity: 0; }
+      84% { transform: translate(7px, 2px); opacity: 0.85; }
+      86% { transform: translate(-4px, -1px); opacity: 0.65; }
+      88% { transform: translate(5px, -2px); opacity: 0.9; }
+      91% { transform: translate(-2px, 1px); opacity: 0.5; }
     }
-    @keyframes nameWave {
-      0%, 72%, 100% { opacity: 1; transform: scale(1); }
-      82% { opacity: 0.52; transform: scale(0.82); }
-      90% { opacity: 1; transform: scale(1.12); }
+    @keyframes glitchMain {
+      0%, 82%, 95%, 100% { transform: translate(0, 0); }
+      85% { transform: translate(2px, 0); }
+      88% { transform: translate(-3px, 0); }
+      90% { transform: translate(1px, 0); }
     }
-    @keyframes matrixRain {
-      0%, 62%, 100% { opacity: 0.16; }
-      74% { opacity: 0.82; }
-      86% { opacity: 0.28; }
+    @keyframes faceTwitchA {
+      0%, 83%, 93%, 100% { transform: translateX(0); }
+      85% { transform: translateX(6px); }
+      88% { transform: translateX(-4px); }
     }
-    @keyframes cursorBlink {
+    @keyframes faceTwitchB {
+      0%, 84%, 94%, 100% { transform: translateX(0); }
+      86% { transform: translateX(-5px); }
+      89% { transform: translateX(3px); }
+    }
+    @keyframes shutterType {
+      0% { opacity: 1; transform: scaleX(1); }
+      99% { opacity: 1; transform: scaleX(0); }
+      100% { opacity: 0; transform: scaleX(0); }
+    }
+    @keyframes caretBlink {
       0%, 49% { opacity: 1; }
       50%, 100% { opacity: 0; }
     }
-    .bio-px { transform-box: fill-box; transform-origin: center; animation: bioReveal 0.45s cubic-bezier(.22,1,.36,1) both; }
-    .scan-beam { animation: laserSweep 6.2s cubic-bezier(.35,0,.25,1) infinite; }
-    .name-enter { transform-box: fill-box; transform-origin: center; animation: nameEnter 0.65s cubic-bezier(.22,1,.36,1) both; }
-    .name-wave { transform-box: fill-box; transform-origin: center; animation: nameWave 4.6s ease-in-out infinite; }
-    .rain-sq { animation: matrixRain 4.5s ease-in-out infinite; }
-    .cursor-blk { animation: cursorBlink 1.05s steps(1) infinite; }
+    .flip-px { transform-box: fill-box; transform-origin: center; animation: pixelSlam 0.55s cubic-bezier(.22,1,.36,1) both; }
+    .rgb-c { animation: glitchCyan 5.2s steps(1) infinite; }
+    .rgb-r { animation: glitchRed 5.2s steps(1) infinite; }
+    .rgb-m { animation: glitchMain 5.2s steps(1) infinite; }
+    .slice-a { animation: faceTwitchA 5.2s steps(1) infinite; }
+    .slice-b { animation: faceTwitchB 5.2s steps(1) infinite; }
+    .type-role { transform-box: fill-box; transform-origin: right center; animation: shutterType 1.15s steps(32) 0.55s both; }
+    .type-loc { transform-box: fill-box; transform-origin: right center; animation: shutterType 0.55s steps(14) 1.55s both; }
+    .caret { animation: caretBlink 0.95s steps(1) infinite; }
   `;
 
   const body = `
-    <g clip-path="url(#avatar-box)">
-      <g>${avatarParts.join('')}</g>
-      <rect class="scan-beam" x="${ox}" y="${oy}" width="320" height="22" fill="url(#laser-grad)" filter="url(#hdr-glow)"/>
+    <g clip-path="url(#hdr-avatar-clip)">
+      <g>${staticAvatar.join('')}</g>
+      <g class="slice-a">${sliceA.join('')}</g>
+      <g class="slice-b">${sliceB.join('')}</g>
     </g>
-    <g>${gridParts.join('')}</g>
-    <text class="txt fade-in" x="414" y="302" font-size="24" font-weight="700" style="animation-delay:0.65s">${esc(truncate(role, 54))}</text>
-    <g class="fade-in" style="animation-delay:0.88s">
-      <text class="muted" x="414" y="340" font-size="17">${esc(location)}</text>
-      <rect class="cursor-blk" x="${cursorX}" y="325" width="9" height="17" rx="1.5" fill="${laserColor}"/>
-    </g>
+    <g>${bgCells.join('')}</g>
+    <g class="rgb-c">${letterCyan.join('')}</g>
+    <g class="rgb-r">${letterRed.join('')}</g>
+    <g class="rgb-m">${letterMain.join('')}</g>
+    <rect x="${gx}" y="${gy}" width="${cols * gStep}" height="${rows * gStep}" fill="url(#crt-lines)" pointer-events="none"/>
+
+    <text class="txt" x="414" y="302" font-size="24" font-weight="700">${esc(roleTrunc)}</text>
+    <rect class="type-shutter type-role" x="412" y="276" width="830" height="36" fill="${palette.card}"/>
+
+    <text class="muted" x="414" y="340" font-size="17">${esc(location)}</text>
+    <rect class="type-shutter type-loc" x="412" y="318" width="420" height="30" fill="${palette.card}"/>
+    <rect class="caret" x="${cursorX}" y="325" width="9" height="17" rx="1.5" fill="${litColor}"/>
   `;
 
   return wrapSvg({
@@ -660,47 +694,49 @@ async function renderHeader(config, avatarGrid, palette, mode) {
     defs,
     extraCss,
     body,
-    textUsed: `${role}${location}`,
+    textUsed: `${roleTrunc}${location}`,
   });
 }
 
-// ---------- 2. About Card (Fiber-Optic Data Conduit + HEAD Sonar Shockwave) ----------
+// ---------- 2. About Card (Curved 2-Lane Git Merge Graph + Stepped Typewriter) ----------
 
 async function renderAbout(config, palette) {
   const items = (config.about || []).slice(0, 5);
-  const rowH = 48;
-  const height = 104 + items.length * rowH;
-  const lineStartY = 98;
-  const lineEndY = 98 + (items.length - 1) * rowH;
-  const lineLen = Math.max(1, lineEndY - lineStartY);
+  const rowH = 50;
+  const height = 108 + items.length * rowH;
+  const startY = 100;
+  const endY = startY + (items.length - 1) * rowH;
+  const midY = startY + Math.floor((endY - startY) / 2);
+  const mainLen = Math.max(1, endY - startY);
+  const mergePath = `M 52 ${endY} C 88 ${endY}, 88 ${midY + 14}, 88 ${midY} C 88 ${midY - 14}, 88 ${startY}, 52 ${startY}`;
+  const mergeLen = Math.round(mainLen * 1.45 + 70);
 
   const rows = items.map((item, idx) => {
-    const y = lineStartY + idx * rowH;
+    const y = startY + idx * rowH;
     const hash = shortHash(`${item.date}:${item.message}`);
-    const delay = (0.18 + idx * 0.2).toFixed(2);
+    const typeDelay = (0.25 + idx * 0.65).toFixed(2);
     const headTag = idx === 0 ? ' (HEAD -> main)' : '';
     const dotColor = idx === 0 ? palette.squares[4] : palette.squares[3];
-
-    const sonarRing =
-      idx === 0
-        ? `<rect class="sonar-ring" x="46" y="${y - 7}" width="14" height="14" rx="4" fill="none" stroke="${palette.squares[4]}" stroke-width="2.2"/>`
-        : '';
+    const msgX = idx === 0 ? 344 : 190;
+    const msgText = truncate(item.message, idx === 0 ? 58 : 72);
+    const steps = Math.max(14, Math.min(44, msgText.length));
+    const nodeX = idx === 1 ? 88 : 52;
 
     return `
-      <g class="slide-in" style="animation-delay:${delay}s">
-        ${sonarRing}
-        <rect x="46" y="${y - 7}" width="14" height="14" rx="3.5" fill="${dotColor}"/>
-        <text x="78" y="${y + 5}" font-size="15" font-weight="700" fill="${palette.squares[3]}">${hash}</text>
-        <text x="156" y="${y + 5}" font-size="15" font-weight="700" fill="${palette.squares[4]}">${esc(headTag)}</text>
-        <text x="${idx === 0 ? 314 : 160}" y="${y + 5}" font-size="16" class="txt">${esc(truncate(item.message, idx === 0 ? 64 : 76))}</text>
+      <g>
+        <circle class="node-pop" cx="${nodeX}" cy="${y}" r="${idx === 0 ? 7.5 : 6}" fill="${dotColor}" stroke="${palette.card}" stroke-width="2" style="animation-delay:${(0.15 + idx * 0.22).toFixed(2)}s"/>
+        <text x="110" y="${y + 5}" font-size="15" font-weight="700" fill="${palette.squares[3]}">${hash}</text>
+        <text x="186" y="${y + 5}" font-size="15" font-weight="700" fill="${palette.squares[4]}">${esc(headTag)}</text>
+        <text x="${msgX}" y="${y + 5}" font-size="16" class="txt">${esc(msgText)}</text>
+        <rect class="type-shutter row-type" x="${msgX - 2}" y="${y - 14}" width="${1120 - msgX}" height="26" fill="${palette.card}" style="animation-timing-function:steps(${steps});animation-delay:${typeDelay}s"/>
         <text x="1236" y="${y + 5}" text-anchor="end" font-size="14" class="muted">${esc(item.date)}</text>
       </g>
     `;
   });
 
   const defs = `
-    <filter id="git-glow" x="-80%" y="-20%" width="260%" height="140%">
-      <feGaussianBlur stdDeviation="3" result="blur"/>
+    <filter id="ab-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
@@ -708,32 +744,39 @@ async function renderAbout(config, palette) {
     </filter>
   `;
 
-  const packetGap = lineLen + 56;
   const extraCss = `
-    @keyframes drawBranch {
-      0% { stroke-dashoffset: ${lineLen}; }
+    @keyframes drawRail {
+      0% { stroke-dashoffset: ${mergeLen}; }
       100% { stroke-dashoffset: 0; }
     }
-    @keyframes dataPacket {
-      0% { stroke-dashoffset: ${lineLen + 28}; opacity: 0; }
-      10% { opacity: 1; }
-      72% { stroke-dashoffset: -28; opacity: 1; }
-      82%, 100% { stroke-dashoffset: -28; opacity: 0; }
+    @keyframes mergePacket {
+      0% { stroke-dashoffset: ${mergeLen + 36}; opacity: 0; }
+      8% { opacity: 1; }
+      82% { stroke-dashoffset: -36; opacity: 1; }
+      92%, 100% { stroke-dashoffset: -36; opacity: 0; }
     }
-    @keyframes sonarPing {
-      0%, 62% { transform: scale(1); opacity: 0; }
-      68% { transform: scale(1.05); opacity: 0.95; }
-      100% { transform: scale(2.8); opacity: 0; }
+    @keyframes nodeSnap {
+      0% { opacity: 0; transform: scale(0); }
+      72% { opacity: 1; transform: scale(1.3); }
+      100% { opacity: 1; transform: scale(1); }
     }
-    .branch-line { stroke-dasharray: ${lineLen}; animation: drawBranch 0.95s cubic-bezier(.22,1,.36,1) both; }
-    .fiber-packet { stroke-dasharray: 28 ${packetGap}; animation: dataPacket 3.2s cubic-bezier(.4,0,.2,1) infinite; }
-    .sonar-ring { transform-box: fill-box; transform-origin: center; animation: sonarPing 3.2s ease-out infinite; }
+    @keyframes peelType {
+      0% { opacity: 1; transform: scaleX(1); }
+      99% { opacity: 1; transform: scaleX(0); }
+      100% { opacity: 0; transform: scaleX(0); }
+    }
+    .rail-main { stroke-dasharray: ${mainLen}; animation: drawRail 0.8s cubic-bezier(.22,1,.36,1) both; }
+    .rail-branch { stroke-dasharray: ${mergeLen}; animation: drawRail 1.1s cubic-bezier(.22,1,.36,1) 0.15s both; }
+    .rail-packet { stroke-dasharray: 32 ${mergeLen + 60}; animation: mergePacket 3.8s cubic-bezier(.45,0,.25,1) infinite; }
+    .node-pop { transform-box: fill-box; transform-origin: center; animation: nodeSnap 0.45s cubic-bezier(.22,1,.36,1) both; }
+    .row-type { transform-box: fill-box; transform-origin: right center; animation: peelType 0.85s both; }
   `;
 
   const body = `
     <text x="44" y="46" font-size="14" font-weight="700" class="muted">ABOUT  ·  git log --graph</text>
-    <line class="branch-line" x1="53" y1="${lineStartY}" x2="53" y2="${lineEndY}" stroke="${palette.squares[2]}" stroke-width="3" stroke-linecap="round"/>
-    <line class="fiber-packet" x1="53" y1="${lineEndY}" x2="53" y2="${lineStartY}" stroke="${palette.squares[4]}" stroke-width="3.6" stroke-linecap="round" filter="url(#git-glow)"/>
+    <line class="rail-main" x1="52" y1="${startY}" x2="52" y2="${endY}" stroke="${palette.squares[2]}" stroke-width="3" stroke-linecap="round"/>
+    <path class="rail-branch" d="${mergePath}" fill="none" stroke="${palette.squares[3]}" stroke-width="2.6" stroke-linecap="round" opacity="0.65"/>
+    <path class="rail-packet" d="${mergePath}" fill="none" stroke="${palette.squares[4]}" stroke-width="3.8" stroke-linecap="round" filter="url(#ab-glow)"/>
     ${rows.join('')}
   `;
 
@@ -744,29 +787,46 @@ async function renderAbout(config, palette) {
   return wrapSvg({ width: 1280, height, palette, defs, extraCss, body, textUsed });
 }
 
-// ---------- 3. Stack Card (3D Mechanical Keycap Press + Holographic Foil + OG Orbiting Border) ----------
+// ---------- 3. Stack Card (PCB Signal Bus + 3D Isometric Extruded Tiles + Coin-Flip Icons) ----------
 
 async function renderStack(config, palette, mode) {
   const tools = (config.stack || []).slice(0, 16);
   const cols = tools.length <= 10 ? 5 : 8;
   const rows = Math.max(1, Math.ceil(tools.length / cols));
-  const gap = cols === 5 ? 18 : 14;
+  const gap = cols === 5 ? 24 : 16;
   const startX = 44;
-  const startY = 76;
+  const startY = 78;
   const innerW = 1280 - startX * 2;
   const tileW = Math.floor((innerW - gap * (cols - 1)) / cols);
-  const tileH = cols === 5 ? 108 : 96;
+  const tileH = cols === 5 ? 106 : 94;
   const faceH = tileH - 6;
-  const perim = Math.round(2 * (tileW + faceH) - 18);
-  const height = startY + rows * (tileH + gap) + 30;
+  const height = startY + rows * (tileH + gap) + 22;
+
+  // Printed Circuit Board (PCB) bus wiring between rows and columns behind the 3D tiles
+  const busY = rows > 1 ? startY + tileH + Math.floor(gap / 2) : startY + Math.floor(faceH / 2);
+  const firstColX = startX + Math.floor(tileW / 2);
+  const lastColX = startX + (cols - 1) * (tileW + gap) + Math.floor(tileW / 2);
+  const busLen = lastColX - firstColX;
+
+  const pcbStubs = [];
+  for (let c = 0; c < cols; c++) {
+    const cx = startX + c * (tileW + gap) + Math.floor(tileW / 2);
+    const stubTop = startY + Math.floor(faceH / 2);
+    const stubBot = rows > 1 ? startY + tileH + gap + Math.floor(faceH / 2) : busY;
+    pcbStubs.push(
+      `<line x1="${cx}" y1="${stubTop}" x2="${cx}" y2="${stubBot}" stroke="${palette.border}" stroke-width="2"/>`,
+      `<circle cx="${cx}" cy="${busY}" r="3.5" fill="${palette.squares[3]}"/>`
+    );
+  }
 
   const defs = [
-    `<linearGradient id="holo-sheen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="${mode === 'dark' ? '0.24' : '0.68'}"/>
-      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="${mode === 'dark' ? '0.24' : '0.68'}"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>`,
+    `<filter id="pcb-glow" x="-20%" y="-80%" width="140%" height="260%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>`,
   ];
 
   const tiles = tools.map((tool, i) => {
@@ -774,105 +834,96 @@ async function renderStack(config, palette, mode) {
     const c = i % cols;
     const x = startX + c * (tileW + gap);
     const y = startY + r * (tileH + gap);
-    const enterDelay = (0.06 + (r + c) * 0.07).toFixed(2);
-    const waveDelay = (i * 0.42).toFixed(2);
-    const orbitDelay = (i * 0.35).toFixed(2);
+    const enterDelay = (0.08 + (r + c) * 0.08).toFixed(2);
+    // Synced to the PCB electrical signal moving column-by-column
+    const triggerDelay = (c * 0.55 + r * 0.25).toFixed(2);
     const { path: iconPath, color } = getBrandInfo(tool, mode);
 
-    const faceTop = mode === 'dark' ? '#25181B' : '#FFFFFF';
-    const faceBot = mode === 'dark' ? '#160D0F' : '#F4E8E2';
-    const baseColor = mode === 'dark' ? shiftHex(color, -68) : shiftHex(color, -32);
-    const shadowFill = mode === 'dark' ? '#050203' : '#C4ACA6';
+    const faceTop = mode === 'dark' ? '#24181B' : '#FFFFFF';
+    const faceBot = mode === 'dark' ? '#150D0F' : '#F4E9E4';
+    const extrudeColor = mode === 'dark' ? shiftHex(color, -58) : shiftHex(color, -26);
+    const shadowFill = mode === 'dark' ? '#040203' : '#BEAAA4';
     const labelFont = tool.length > 18 ? 11 : 13;
     const displayLabel = truncate(tool, cols === 5 ? 28 : 13);
 
     defs.push(`
-      <clipPath id="tile-clip-${i}">
-        <rect x="${x}" y="${y}" width="${tileW}" height="${faceH}" rx="14"/>
-      </clipPath>
-      <linearGradient id="tile-face-${i}" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id="st-face-${i}" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="${faceTop}"/>
         <stop offset="100%" stop-color="${faceBot}"/>
-      </linearGradient>
-      <linearGradient id="tile-topgloss-${i}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${mode === 'dark' ? '0.16' : '0.88'}"/>
-        <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
       </linearGradient>
     `);
 
     const podSize = 46;
     const podX = x + tileW / 2 - podSize / 2;
-    const podY = y + 14;
+    const podY = y + 13;
     const iconX = podX + 11;
     const iconY = podY + 11;
 
     return `
-      <g class="tile-enter" style="animation-delay:${enterDelay}s">
-        <rect class="tile-shadow" x="${x + 3}" y="${y + 10}" width="${tileW - 6}" height="${faceH}" rx="14" fill="${shadowFill}" opacity="0.48" style="animation-delay:${waveDelay}s"/>
-        <rect x="${x}" y="${y + 6}" width="${tileW}" height="${faceH}" rx="14" fill="${baseColor}"/>
-        <g class="keycap-press" style="animation-delay:${waveDelay}s">
-          <g clip-path="url(#tile-clip-${i})">
-            <rect x="${x}" y="${y}" width="${tileW}" height="${faceH}" rx="14" fill="url(#tile-face-${i})"/>
-            <rect x="${x + 1.5}" y="${y + 1.5}" width="${tileW - 3}" height="${Math.round(faceH * 0.46)}" rx="12" fill="url(#tile-topgloss-${i})"/>
-            <g class="foil-glare" style="animation-delay:${waveDelay}s">
-              <polygon points="${x - 80},${y - 10} ${x - 24},${y - 10} ${x - 62},${y + faceH + 10} ${x - 118},${y + faceH + 10}" fill="url(#holo-sheen)"/>
-            </g>
-          </g>
-          <rect x="${x}" y="${y}" width="${tileW}" height="${faceH}" rx="14" fill="none" stroke="${color}" stroke-opacity="${mode === 'dark' ? '0.35' : '0.32'}" stroke-width="1.5"/>
-          <rect class="orbit-beam" x="${x}" y="${y}" width="${tileW}" height="${faceH}" rx="14" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" style="animation-delay:${orbitDelay}s"/>
-          <rect x="${podX}" y="${podY}" width="${podSize}" height="${podSize}" rx="12" fill="${color}" fill-opacity="${mode === 'dark' ? '0.18' : '0.14'}" stroke="${color}" stroke-opacity="0.42" stroke-width="1.1"/>
-          <g class="icon-kinetic" style="animation-delay:${waveDelay}s">
+      <g class="st-flip-in" style="animation-delay:${enterDelay}s">
+        <rect class="iso-shadow" x="${x + 8}" y="${y + 10}" width="${tileW}" height="${faceH}" rx="14" fill="${shadowFill}" opacity="0.42" style="animation-delay:${triggerDelay}s"/>
+        <rect x="${x + 5}" y="${y + 6}" width="${tileW}" height="${faceH}" rx="14" fill="${extrudeColor}"/>
+        <g class="iso-press" style="animation-delay:${triggerDelay}s">
+          <rect x="${x}" y="${y}" width="${tileW}" height="${faceH}" rx="14" fill="url(#st-face-${i})" stroke="${color}" stroke-opacity="${mode === 'dark' ? '0.68' : '0.52'}" stroke-width="1.6"/>
+          <path d="M ${x + 14} ${y + 1.2} L ${x + tileW - 14} ${y + 1.2}" stroke="#FFFFFF" stroke-opacity="${mode === 'dark' ? '0.22' : '0.9'}" stroke-width="1.4" stroke-linecap="round"/>
+          <rect x="${podX}" y="${podY}" width="${podSize}" height="${podSize}" rx="12" fill="${color}" fill-opacity="${mode === 'dark' ? '0.18' : '0.14'}" stroke="${color}" stroke-opacity="0.45" stroke-width="1.2"/>
+          <g class="coin-flip" style="animation-delay:${triggerDelay}s">
             <g transform="translate(${iconX}, ${iconY}) scale(1)">
               <path d="${iconPath}" fill="${color}"/>
             </g>
           </g>
           <text x="${x + tileW / 2}" y="${y + faceH - 18}" text-anchor="middle" font-size="${labelFont}" font-weight="700" class="txt">${esc(displayLabel)}</text>
-          <rect x="${x + tileW / 2 - 24}" y="${y + faceH - 8}" width="48" height="3" rx="1.5" fill="${color}" opacity="0.9"/>
+          <rect x="${x + 22}" y="${y + faceH - 7}" width="${tileW - 44}" height="3" rx="1.5" fill="${color}" opacity="0.88"/>
         </g>
       </g>
     `;
   });
 
   const extraCss = `
-    @keyframes tileEnter3d {
-      0% { opacity: 0; transform: translateY(22px) scale(0.88); }
-      72% { opacity: 1; transform: translateY(-4px) scale(1.03); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+    @keyframes splitFlapIn {
+      0% { opacity: 0; transform: scaleY(0.08) skewX(-10deg); }
+      72% { opacity: 1; transform: scaleY(1.06) skewX(2deg); }
+      100% { opacity: 1; transform: scaleY(1) skewX(0deg); }
     }
-    @keyframes keycapPress {
-      0%, 10%, 34%, 100% { transform: translateY(0); }
-      17% { transform: translateY(4px); }
-      24% { transform: translateY(-2.5px); }
+    @keyframes isoDiagonalPress {
+      0%, 10%, 34%, 100% { transform: translate(0, 0); }
+      18% { transform: translate(4.5px, 5.5px); }
+      26% { transform: translate(-1.5px, -1.5px); }
     }
-    @keyframes shadowCompress {
-      0%, 10%, 34%, 100% { opacity: 0.48; transform: scaleX(1); }
-      17% { opacity: 0.24; transform: scaleX(0.95); }
+    @keyframes isoShadowSnap {
+      0%, 10%, 34%, 100% { opacity: 0.42; }
+      18% { opacity: 0.14; }
     }
-    @keyframes foilSweep {
-      0%, 12% { transform: translateX(0); opacity: 0; }
-      16% { opacity: 1; }
-      32% { transform: translateX(${tileW + 170}px); opacity: 0.9; }
-      36%, 100% { transform: translateX(${tileW + 170}px); opacity: 0; }
+    @keyframes coinSpin {
+      0%, 14%, 38%, 100% { transform: scaleX(1); }
+      22% { transform: scaleX(0.06); }
+      30% { transform: scaleX(-1); }
+      34% { transform: scaleX(0.06); }
     }
-    @keyframes iconPop {
-      0%, 14%, 36%, 100% { transform: scale(1) rotate(0deg); }
-      20% { transform: scale(1.22) rotate(-8deg); }
-      27% { transform: scale(1.1) rotate(6deg); }
+    @keyframes pcbSignalFwd {
+      0% { stroke-dashoffset: ${busLen + 90}; }
+      100% { stroke-dashoffset: -90; }
     }
-    @keyframes borderOrbit {
-      0% { stroke-dashoffset: ${perim}; }
-      100% { stroke-dashoffset: 0; }
+    @keyframes pcbSignalRev {
+      0% { stroke-dashoffset: -90; }
+      100% { stroke-dashoffset: ${busLen + 90}; }
     }
-    .tile-enter { transform-box: fill-box; transform-origin: center; animation: tileEnter3d 0.72s cubic-bezier(.22,1,.36,1) both; }
-    .keycap-press { animation: keycapPress 5.4s cubic-bezier(.34,1.56,.64,1) infinite; }
-    .tile-shadow { transform-box: fill-box; transform-origin: center; animation: shadowCompress 5.4s ease-in-out infinite; }
-    .foil-glare { animation: foilSweep 5.4s ease-in-out infinite; }
-    .icon-kinetic { transform-box: fill-box; transform-origin: center; animation: iconPop 5.4s cubic-bezier(.22,1,.36,1) infinite; }
-    .orbit-beam { stroke-dasharray: 64 ${perim - 64}; animation: borderOrbit 4.2s linear infinite; }
+    .st-flip-in { transform-box: fill-box; transform-origin: center; animation: splitFlapIn 0.65s cubic-bezier(.22,1,.36,1) both; }
+    .iso-press { animation: isoDiagonalPress 5.5s cubic-bezier(.34,1.56,.64,1) infinite; }
+    .iso-shadow { animation: isoShadowSnap 5.5s ease-in-out infinite; }
+    .coin-flip { transform-box: fill-box; transform-origin: center; animation: coinSpin 5.5s ease-in-out infinite; }
+    .pcb-fwd { stroke-dasharray: 85 ${busLen + 110}; animation: pcbSignalFwd 2.75s linear infinite; }
+    .pcb-rev { stroke-dasharray: 55 ${busLen + 140}; animation: pcbSignalRev 3.6s linear infinite; }
   `;
 
   const body = `
     <text x="44" y="46" font-size="14" font-weight="700" class="muted">STACK  ·  ${tools.length} SKILLS</text>
+    <g>
+      ${pcbStubs.join('')}
+      <line x1="${firstColX}" y1="${busY}" x2="${lastColX}" y2="${busY}" stroke="${palette.border}" stroke-width="2.5"/>
+      <line class="pcb-fwd" x1="${firstColX}" y1="${busY}" x2="${lastColX}" y2="${busY}" stroke="${palette.squares[4]}" stroke-width="3.2" stroke-linecap="round" filter="url(#pcb-glow)"/>
+      <line class="pcb-rev" x1="${firstColX}" y1="${busY}" x2="${lastColX}" y2="${busY}" stroke="#06B6D4" stroke-width="2.4" stroke-linecap="round" filter="url(#pcb-glow)"/>
+    </g>
     ${tiles.join('')}
   `;
 
@@ -887,7 +938,7 @@ async function renderStack(config, palette, mode) {
   });
 }
 
-// ---------- 4. Stats Card (Hydraulic Equalizer + Upward Energy Surge) ----------
+// ---------- 4. Stats Card (True 3D Isometric Stacked Bricks + Hydraulic Floor-Slot Launch) ----------
 
 async function renderStats(data, palette) {
   const s = data.stats;
@@ -899,16 +950,18 @@ async function renderStats(data, palette) {
     { label: 'Repos', value: s.repos },
   ];
 
-  const maxBlocks = 10;
+  const maxBlocks = 9;
   const logVals = items.map((i) => Math.log10((i.value || 0) + 1));
   const maxLog = Math.max(1, ...logVals);
 
-  const colW = 104;
-  const startX = 56;
-  const baseY = 266;
-  const blockW = 54;
-  const blockH = 14;
-  const blockGap = 4;
+  const colW = 108;
+  const startX = 48;
+  const baseY = 264;
+  const blockW = 48;
+  const blockH = 12;
+  const stepY = 17;
+  const isoDx = 11;
+  const isoDy = 6;
 
   const towers = items.map((item, idx) => {
     const x = startX + idx * colW;
@@ -917,60 +970,85 @@ async function renderStats(data, palette) {
         ? Math.max(1, Math.min(maxBlocks, Math.round((logVals[idx] / maxLog) * maxBlocks)))
         : 0;
 
-    const blocks = [];
+    const bricks = [];
     for (let b = 0; b < count; b++) {
-      const y = baseY - (b + 1) * (blockH + blockGap);
+      const y = baseY - (b + 1) * stepY;
       const shadeIdx = Math.min(4, Math.max(1, Math.ceil(((b + 1) / maxBlocks) * 4)));
-      const enterDelay = (idx * 0.1 + b * 0.045).toFixed(2);
-      const surgeDelay = (idx * 0.38 + b * 0.12).toFixed(2);
-      blocks.push(
-        `<g class="drop-blk" style="animation-delay:${enterDelay}s">` +
-          `<rect class="surge-blk" x="${x}" y="${y}" width="${blockW}" height="${blockH}" rx="3.5" fill="${palette.squares[shadeIdx]}" style="animation-delay:${surgeDelay}s"/>` +
-          `</g>`
+      const front = palette.squares[shadeIdx];
+      const top = shiftHex(front, 34);
+      const side = shiftHex(front, -36);
+      const isCap = b === count - 1;
+      const capDelay = (idx * 0.45).toFixed(2);
+
+      const brickSvg = `
+        <polygon points="${x},${y} ${x + isoDx},${y - isoDy} ${x + blockW + isoDx},${y - isoDy} ${x + blockW},${y}" fill="${top}"/>
+        <polygon points="${x + blockW},${y} ${x + blockW + isoDx},${y - isoDy} ${x + blockW + isoDx},${y + blockH - isoDy} ${x + blockW},${y + blockH}" fill="${side}"/>
+        <rect x="${x}" y="${y}" width="${blockW}" height="${blockH}" fill="${front}"/>
+      `;
+
+      bricks.push(
+        isCap
+          ? `<g class="cap-levitate" style="animation-delay:${capDelay}s">${brickSvg}</g>`
+          : brickSvg
       );
     }
 
-    const labelTopY = baseY - count * (blockH + blockGap) - 12;
-    const numDelay = (idx * 0.1 + count * 0.045 + 0.08).toFixed(2);
+    const launchDelay = (0.1 + idx * 0.14).toFixed(2);
+    const labelTopY = baseY - count * stepY - 18;
 
     return `
-      ${blocks.join('')}
-      <text class="txt fade-in" x="${x + blockW / 2}" y="${labelTopY}" text-anchor="middle" font-size="16" font-weight="700" style="animation-delay:${numDelay}s">${esc(fmtNum(item.value))}</text>
-      <text class="muted" x="${x + blockW / 2}" y="298" text-anchor="middle" font-size="13">${item.label}</text>
+      <g clip-path="url(#floor-slot)">
+        <g class="piston-rise" style="animation-delay:${launchDelay}s">
+          ${bricks.join('')}
+        </g>
+      </g>
+      <text class="txt num-pop" x="${x + blockW / 2 + 4}" y="${labelTopY}" text-anchor="middle" font-size="16" font-weight="700" style="animation-delay:${(0.45 + idx * 0.14).toFixed(2)}s">${esc(fmtNum(item.value))}</text>
+      <text class="muted" x="${x + blockW / 2 + 4}" y="298" text-anchor="middle" font-size="13">${item.label}</text>
     `;
   });
 
+  const defs = `
+    <clipPath id="floor-slot">
+      <rect x="24" y="60" width="584" height="${baseY - 58}"/>
+    </clipPath>
+  `;
+
   const extraCss = `
-    @keyframes dropBlock {
-      0% { opacity: 0; transform: translateY(-28px) scaleY(0.6); }
-      100% { opacity: 1; transform: translateY(0) scaleY(1); }
+    @keyframes pistonLaunch {
+      0% { transform: translateY(185px); }
+      72% { transform: translateY(-6px); }
+      100% { transform: translateY(0); }
     }
-    @keyframes energySurge {
-      0%, 66%, 100% { opacity: 1; transform: scaleX(1); }
-      78% { opacity: 0.55; transform: scaleX(1.07); }
-      88% { opacity: 1; transform: scaleX(1); }
+    @keyframes capHover {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
     }
-    .drop-blk { animation: dropBlock 0.55s cubic-bezier(.22,1,.36,1) both; }
-    .surge-blk { transform-box: fill-box; transform-origin: center; animation: energySurge 3.4s ease-in-out infinite; }
+    @keyframes numSnap {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .piston-rise { animation: pistonLaunch 0.9s cubic-bezier(.16,1,.3,1) both; }
+    .cap-levitate { animation: capHover 2.8s ease-in-out infinite; }
+    .num-pop { animation: numSnap 0.45s ease-out both; }
   `;
 
   const body = `
-    <text x="34" y="44" font-size="14" font-weight="700" class="muted">STATS  ·  LOG SCALE</text>
+    <text x="34" y="44" font-size="14" font-weight="700" class="muted">STATS  ·  3D LOG TOWERS</text>
     ${data.isSample ? sampleBadge(palette, 496, 26) : ''}
-    <line x1="34" y1="${baseY + 4}" x2="596" y2="${baseY + 4}" stroke="${palette.border}" stroke-width="1.5"/>
+    <polygon points="34,${baseY + 2} 596,${baseY + 2} 584,${baseY + 12} 22,${baseY + 12}" fill="${palette.squares[0]}" stroke="${palette.border}" stroke-width="1.2"/>
     ${towers.join('')}
   `;
 
   const textUsed =
-    'STATS · LOG SCALE Sample data ' +
+    'STATS · 3D LOG TOWERS Sample data ' +
     items.map((i) => `${i.label} ${fmtNum(i.value)}`).join(' ');
 
-  return wrapSvg({ width: 630, height: 340, palette, extraCss, body, textUsed });
+  return wrapSvg({ width: 630, height: 340, palette, defs, extraCss, body, textUsed });
 }
 
-// ---------- 5. Languages Card (Diagonal Shockwave Waffle Matrix) ----------
+// ---------- 5. Languages Card (Radial Flip-Dot Matrix + OG Language Colors) ----------
 
-async function renderLanguages(data, palette) {
+async function renderLanguages(data, palette, mode) {
   const langs = (data.languages || []).slice(0, 5);
   const sumPct = langs.reduce((a, b) => a + b.percent, 0) || 1;
   const counts = langs.map((l) => Math.max(1, Math.round((l.percent / sumPct) * 100)));
@@ -978,7 +1056,7 @@ async function renderLanguages(data, palette) {
   const diff = 100 - counts.reduce((a, b) => a + b, 0);
   if (counts.length > 0) counts[0] = Math.max(1, counts[0] + diff);
 
-  const shades = [
+  const fallbackShades = [
     palette.squares[4],
     palette.squares[3],
     palette.squares[2],
@@ -986,10 +1064,21 @@ async function renderLanguages(data, palette) {
     palette.muted,
   ];
 
+  const langColors = langs.map((lang, idx) => {
+    if (lang.color) {
+      const lum = hexLuminance(lang.color);
+      if (mode === 'dark' && lum < 55) return shiftHex(lang.color, 65);
+      if (mode === 'light' && lum > 205) return shiftHex(lang.color, -45);
+      return lang.color;
+    }
+    const brand = getBrandInfo(lang.name, mode);
+    return brand.color || fallbackShades[idx % fallbackShades.length];
+  });
+
   const cells = [];
   langs.forEach((lang, idx) => {
     for (let k = 0; k < counts[idx]; k++) {
-      cells.push(shades[idx % shades.length]);
+      cells.push(langColors[idx]);
     }
   });
   while (cells.length < 100) cells.push(palette.squares[0]);
@@ -1003,21 +1092,20 @@ async function renderLanguages(data, palette) {
   for (let i = 0; i < 100; i++) {
     const r = Math.floor(i / 10);
     const c = i % 10;
-    const enterDelay = ((r + c) * 0.042).toFixed(2);
-    const waveDelay = ((r + c) * 0.11).toFixed(2);
+    // Radial distance from center (4.5, 4.5) creates an expanding flip-dot shockwave
+    const radial = Math.hypot(r - 4.5, c - 4.5);
+    const delay = (radial * 0.14).toFixed(2);
     gridRects.push(
-      `<g class="sq-pop" style="animation-delay:${enterDelay}s">` +
-        `<rect class="prism-sq" x="${ox + c * step}" y="${oy + r * step}" width="${size}" height="${size}" rx="4" fill="${cells[i]}" style="animation-delay:${waveDelay}s"/>` +
-        `</g>`
+      `<rect class="flip-dot" x="${ox + c * step}" y="${oy + r * step}" width="${size}" height="${size}" rx="4" fill="${cells[i]}" style="animation-delay:${delay}s"/>`
     );
   }
 
   const legend = langs.map((lang, idx) => {
     const y = 104 + idx * 42;
-    const delay = (0.25 + idx * 0.12).toFixed(2);
+    const delay = (0.2 + idx * 0.12).toFixed(2);
     return `
-      <g class="slide-in" style="animation-delay:${delay}s">
-        <rect x="304" y="${y - 13}" width="15" height="15" rx="4" fill="${shades[idx % shades.length]}"/>
+      <g class="leg-slide" style="animation-delay:${delay}s">
+        <rect x="304" y="${y - 13}" width="15" height="15" rx="4" fill="${langColors[idx]}"/>
         <text x="330" y="${y}" font-size="16" font-weight="700" class="txt">${esc(truncate(lang.name, 14))}</text>
         <text x="594" y="${y}" text-anchor="end" font-size="15" class="muted">${counts[idx]}%</text>
       </g>
@@ -1025,29 +1113,34 @@ async function renderLanguages(data, palette) {
   });
 
   const extraCss = `
-    @keyframes prismWave {
-      0%, 72%, 100% { transform: scale(1); opacity: 1; }
-      84% { transform: scale(0.76); opacity: 0.62; }
-      92% { transform: scale(1.08); opacity: 1; }
+    @keyframes radialFlipDot {
+      0%, 70%, 100% { transform: scaleY(1); opacity: 1; }
+      79% { transform: scaleY(0.06); opacity: 0.45; }
+      88% { transform: scaleY(1.1); opacity: 1; }
     }
-    .prism-sq { transform-box: fill-box; transform-origin: center; animation: prismWave 4.8s ease-in-out infinite; }
+    @keyframes legIn {
+      0% { opacity: 0; transform: translateX(18px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    .flip-dot { transform-box: fill-box; transform-origin: center; animation: radialFlipDot 5.2s cubic-bezier(.4,0,.2,1) infinite; }
+    .leg-slide { animation: legIn 0.55s cubic-bezier(.22,1,.36,1) both; }
   `;
 
   const body = `
-    <text x="34" y="44" font-size="14" font-weight="700" class="muted">LANGUAGES  ·  1 SQUARE = 1%</text>
+    <text x="34" y="44" font-size="14" font-weight="700" class="muted">LANGUAGES  ·  FLIP-DOT MATRIX</text>
     ${data.isSample ? sampleBadge(palette, 496, 26) : ''}
     ${gridRects.join('')}
     ${legend.join('')}
   `;
 
   const textUsed =
-    'LANGUAGES · 1 SQUARE = 1% Sample data %' +
+    'LANGUAGES · FLIP-DOT MATRIX Sample data %' +
     langs.map((l, i) => `${l.name} ${counts[i]}%`).join(' ');
 
   return wrapSvg({ width: 630, height: 340, palette, extraCss, body, textUsed });
 }
 
-// ---------- 6. Streak Card (Burning Plasma Fuse Along Longest Streak) ----------
+// ---------- 6. Streak Card (Thermal Ignition + Rising Ember Sparks) ----------
 
 async function renderStreak(data, palette) {
   const weeks = (data.contributions.weeks || []).slice(-52);
@@ -1062,14 +1155,14 @@ async function renderStreak(data, palette) {
   const step = 16.5;
   const size = 13;
 
-  let streakDayIdx = 0;
   const baseCells = [];
   const streakCells = [];
+  const streakCoords = [];
 
   weeks.forEach((week, wIdx) => {
     week.forEach((day, dIdx) => {
-      const x = (ox + wIdx * step).toFixed(1);
-      const y = (oy + dIdx * step).toFixed(1);
+      const x = ox + wIdx * step;
+      const y = oy + dIdx * step;
       const inLongest =
         streaks.longestStart &&
         streaks.longestEnd &&
@@ -1083,28 +1176,37 @@ async function renderStreak(data, palette) {
       const fill = palette.squares[inLongest ? 4 : level];
 
       if (inLongest) {
-        const enterDelay = (0.35 + streakDayIdx * 0.04).toFixed(2);
-        const fuseDelay = (streakDayIdx * 0.1).toFixed(2);
-        streakDayIdx += 1;
+        streakCoords.push([x, y]);
+        const fuseDelay = (streakCoords.length * 0.09).toFixed(2);
         baseCells.push(
-          `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="3" fill="${palette.squares[1]}"/>`
+          `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size}" height="${size}" rx="3" fill="${palette.squares[1]}"/>`
         );
         streakCells.push(
-          `<g class="sq-pop" style="animation-delay:${enterDelay}s">` +
-            `<rect class="plasma-sq" x="${x}" y="${y}" width="${size}" height="${size}" rx="3" fill="${fill}" style="animation-delay:${fuseDelay}s"/>` +
-            `</g>`
+          `<rect class="hot-sq" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size}" height="${size}" rx="3" fill="${fill}" style="animation-delay:${fuseDelay}s"/>`
         );
       } else {
-        const delay = (wIdx * 0.012).toFixed(2);
         baseCells.push(
-          `<rect class="sq sq-pop" x="${x}" y="${y}" width="${size}" height="${size}" rx="3" fill="${fill}" style="animation-delay:${delay}s"/>`
+          `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size}" height="${size}" rx="3" fill="${fill}"/>`
         );
       }
     });
   });
 
+  // Rising ember sparks launching off the longest streak squares
+  const sparks = [];
+  const sparkCount = Math.min(14, Math.max(0, streakCoords.length));
+  for (let i = 0; i < sparkCount; i++) {
+    const [sx, sy] = streakCoords[Math.floor((i / sparkCount) * streakCoords.length)];
+    const delay = ((i * 0.31) % 2.8).toFixed(2);
+    const sparkColor = i % 2 === 0 ? '#FF9800' : palette.squares[4];
+    const cls = i % 3 === 0 ? 'ember-l' : i % 3 === 1 ? 'ember-r' : 'ember-c';
+    sparks.push(
+      `<rect class="${cls}" x="${(sx + 5).toFixed(1)}" y="${(sy + 2).toFixed(1)}" width="3.5" height="3.5" rx="1" fill="${sparkColor}" style="animation-delay:${delay}s"/>`
+    );
+  }
+
   const defs = `
-    <filter id="streak-glow" x="-30%" y="-30%" width="160%" height="160%">
+    <filter id="heat-glow" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="2.4" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
@@ -1114,12 +1216,29 @@ async function renderStreak(data, palette) {
   `;
 
   const extraCss = `
-    @keyframes plasmaFuse {
+    @keyframes heatPulse {
       0%, 66%, 100% { transform: scale(1); opacity: 0.92; }
-      78% { transform: scale(1.26); opacity: 1; }
-      90% { transform: scale(0.92); opacity: 0.72; }
+      78% { transform: scale(1.22); opacity: 1; }
     }
-    .plasma-sq { transform-box: fill-box; transform-origin: center; animation: plasmaFuse 3.2s ease-in-out infinite; }
+    @keyframes emberLeft {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      15% { opacity: 1; }
+      100% { transform: translate(-14px, -48px) scale(0.2); opacity: 0; }
+    }
+    @keyframes emberRight {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      15% { opacity: 1; }
+      100% { transform: translate(14px, -52px) scale(0.2); opacity: 0; }
+    }
+    @keyframes emberCenter {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      15% { opacity: 1; }
+      100% { transform: translate(3px, -56px) scale(0.15); opacity: 0; }
+    }
+    .hot-sq { transform-box: fill-box; transform-origin: center; animation: heatPulse 2.8s ease-in-out infinite; }
+    .ember-l { transform-box: fill-box; transform-origin: center; animation: emberLeft 2.4s ease-out infinite; }
+    .ember-r { transform-box: fill-box; transform-origin: center; animation: emberRight 2.7s ease-out infinite; }
+    .ember-c { transform-box: fill-box; transform-origin: center; animation: emberCenter 2.2s ease-out infinite; }
   `;
 
   const currentRange =
@@ -1136,25 +1255,22 @@ async function renderStreak(data, palette) {
     <text x="44" y="46" font-size="14" font-weight="700" class="muted">STREAK  ·  LAST 52 WEEKS (LONGEST STREAK HIGHLIGHTED)</text>
     ${data.isSample ? sampleBadge(palette, 1138, 26) : ''}
     ${baseCells.join('')}
-    <g filter="url(#streak-glow)">${streakCells.join('')}</g>
+    <g filter="url(#heat-glow)">
+      ${streakCells.join('')}
+      ${sparks.join('')}
+    </g>
     <line x1="918" y1="74" x2="918" y2="254" stroke="${palette.border}" stroke-width="1.5"/>
 
-    <g class="fade-in" style="animation-delay:0.25s">
-      <text x="${statsX}" y="98" font-size="13" class="muted">TOTAL CONTRIBUTIONS</text>
-      <text x="${statsX}" y="128" font-size="28" font-weight="700" class="txt">${esc(fmtNum(data.contributions.total))}</text>
-    </g>
+    <text x="${statsX}" y="98" font-size="13" class="muted">TOTAL CONTRIBUTIONS</text>
+    <text x="${statsX}" y="128" font-size="28" font-weight="700" class="txt">${esc(fmtNum(data.contributions.total))}</text>
 
-    <g class="fade-in" style="animation-delay:0.45s">
-      <text x="${statsX}" y="168" font-size="13" class="muted">CURRENT STREAK</text>
-      <text x="${statsX}" y="194" font-size="22" font-weight="700" fill="${palette.squares[3]}">${streaks.current} days</text>
-      <text x="${statsX + 128}" y="194" font-size="12" class="muted">${esc(currentRange)}</text>
-    </g>
+    <text x="${statsX}" y="168" font-size="13" class="muted">CURRENT STREAK</text>
+    <text x="${statsX}" y="194" font-size="22" font-weight="700" fill="${palette.squares[3]}">${streaks.current} days</text>
+    <text x="${statsX + 128}" y="194" font-size="12" class="muted">${esc(currentRange)}</text>
 
-    <g class="fade-in" style="animation-delay:0.65s">
-      <text x="${statsX}" y="232" font-size="13" class="muted">LONGEST STREAK</text>
-      <text x="${statsX}" y="258" font-size="22" font-weight="700" fill="${palette.squares[4]}">${streaks.longest} days</text>
-      <text x="${statsX + 128}" y="258" font-size="12" class="muted">${esc(longestRange)}</text>
-    </g>
+    <text x="${statsX}" y="232" font-size="13" class="muted">LONGEST STREAK</text>
+    <text x="${statsX}" y="258" font-size="22" font-weight="700" fill="${palette.squares[4]}">${streaks.longest} days</text>
+    <text x="${statsX + 128}" y="258" font-size="12" class="muted">${esc(longestRange)}</text>
 
     <text x="44" y="238" font-size="12" class="muted">Less</text>
     ${palette.squares
@@ -1171,27 +1287,27 @@ async function renderStreak(data, palette) {
   return wrapSvg({ width: 1280, height: 300, palette, defs, extraCss, body, textUsed });
 }
 
-// ---------- 7. Projects Heading + Project Cards (Orbiting Perimeter Laser + Live Beacon) ----------
+// ---------- 7. Projects Heading + Project Card (HUD Targeting Reticle + Counter-Rotating Dual-Gate) ----------
 
 async function renderProjectsHeading(palette) {
-  const squares = Array.from({ length: 12 }, (_, i) => {
-    const shade = palette.squares[(i % 4) + 1];
+  const ticks = Array.from({ length: 14 }, (_, i) => {
+    const h = i % 2 === 0 ? 18 : 10;
     const delay = (i * 0.08).toFixed(2);
-    return `<rect class="sq wave-sq" x="${1020 + i * 18}" y="34" width="13" height="13" rx="3" fill="${shade}" style="animation-delay:${delay}s"/>`;
+    return `<rect class="eq-bar" x="${998 + i * 16}" y="${41 - h / 2}" width="6" height="${h}" rx="3" fill="${palette.squares[(i % 4) + 1]}" style="animation-delay:${delay}s"/>`;
   }).join('');
 
   const extraCss = `
-    @keyframes waveDot {
-      0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; }
-      50% { transform: translateY(-5px) scale(1.18); opacity: 1; }
+    @keyframes eqStretch {
+      0%, 100% { transform: scaleY(0.5); opacity: 0.6; }
+      50% { transform: scaleY(1.45); opacity: 1; }
     }
-    .wave-sq { transform-box: fill-box; transform-origin: center; animation: waveDot 2.2s ease-in-out infinite; }
+    .eq-bar { transform-box: fill-box; transform-origin: center; animation: eqStretch 1.9s ease-in-out infinite; }
   `;
 
   const body = `
     <text x="44" y="48" font-size="16" font-weight="700" class="txt">FEATURED PROJECTS</text>
     <text x="242" y="48" font-size="13" class="muted">click any card to open repository</text>
-    ${squares}
+    ${ticks}
   `;
 
   return wrapSvg({
@@ -1211,85 +1327,79 @@ async function renderProjectCard(project, index, palette, mode) {
   const line2 = desc.slice(44);
   const langBrand = getBrandInfo(project.language || 'Code', mode);
 
-  let tagX = 34;
-  const tagEls = tags.map((tag, i) => {
+  let tagX = 36;
+  const tagEls = tags.map((tag) => {
     const w = Math.max(58, tag.length * 9 + 22);
-    const el = `<g class="fade-in" style="animation-delay:${(0.32 + i * 0.08).toFixed(2)}s">
-      <rect x="${tagX}" y="158" width="${w}" height="28" rx="7" fill="${palette.squares[0]}" stroke="${palette.border}" stroke-width="1"/>
-      <text x="${tagX + w / 2}" y="177" text-anchor="middle" font-size="12" font-weight="700" class="muted">${esc(tag)}</text>
+    const el = `<g>
+      <rect x="${tagX}" y="156" width="${w}" height="28" rx="7" fill="${palette.squares[0]}" stroke="${palette.border}" stroke-width="1"/>
+      <text x="${tagX + w / 2}" y="175" text-anchor="middle" font-size="12" font-weight="700" class="muted">${esc(tag)}</text>
     </g>`;
     tagX += w + 10;
     return el;
   });
 
-  const cornerSq = Array.from({ length: 4 }, (_, i) => {
-    const delay = (i * 0.14).toFixed(2);
-    return `<rect class="sq corner-pulse" x="${532 + i * 16}" y="30" width="12" height="12" rx="3" fill="${palette.squares[i + 1]}" style="animation-delay:${delay}s"/>`;
-  }).join('');
-
-  const perim = 1650;
   const defs = `
-    <clipPath id="proj-clip">
-      <rect x="2" y="2" width="626" height="210" rx="17"/>
-    </clipPath>
-    <linearGradient id="proj-sheen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="${mode === 'dark' ? '0.09' : '0.45'}"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="proj-glow" x="-10%" y="-10%" width="120%" height="120%">
-      <feGaussianBlur stdDeviation="2.5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
+    <pattern id="bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${palette.border}" stroke-width="0.8" opacity="${mode === 'dark' ? '0.45' : '0.65'}"/>
+    </pattern>
   `;
 
   const extraCss = `
-    @keyframes projLaser {
-      0% { stroke-dashoffset: ${perim}; }
-      100% { stroke-dashoffset: 0; }
+    @keyframes spinCW {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
-    @keyframes liveSonar {
-      0% { transform: scale(1); opacity: 0.9; }
-      100% { transform: scale(2.8); opacity: 0; }
+    @keyframes spinCCW {
+      0% { transform: rotate(360deg); }
+      100% { transform: rotate(0deg); }
     }
-    @keyframes projSheen {
-      0%, 55% { transform: translateX(0); opacity: 0; }
-      62% { opacity: 1; }
-      86% { transform: translateX(840px); opacity: 0.9; }
-      92%, 100% { transform: translateX(840px); opacity: 0; }
+    @keyframes hudLockTL {
+      0%, 100% { transform: translate(0, 0); opacity: 0.55; }
+      50% { transform: translate(4px, 4px); opacity: 1; }
     }
-    @keyframes cornerWave {
-      0%, 70%, 100% { transform: scale(1); opacity: 0.78; }
-      84% { transform: scale(1.24); opacity: 1; }
+    @keyframes hudLockTR {
+      0%, 100% { transform: translate(0, 0); opacity: 0.55; }
+      50% { transform: translate(-4px, 4px); opacity: 1; }
     }
-    .proj-laser { stroke-dasharray: 140 ${perim - 140}; animation: projLaser 4.8s linear infinite; }
-    .live-ring { transform-box: fill-box; transform-origin: center; animation: liveSonar 2.2s ease-out infinite; }
-    .proj-glare { animation: projSheen 6.5s ease-in-out infinite; }
-    .corner-pulse { transform-box: fill-box; transform-origin: center; animation: cornerWave 3s ease-in-out infinite; }
+    @keyframes hudLockBL {
+      0%, 100% { transform: translate(0, 0); opacity: 0.55; }
+      50% { transform: translate(4px, -4px); opacity: 1; }
+    }
+    @keyframes hudLockBR {
+      0%, 100% { transform: translate(0, 0); opacity: 0.55; }
+      50% { transform: translate(-4px, -4px); opacity: 1; }
+    }
+    .gate-outer { transform-box: fill-box; transform-origin: center; animation: spinCW 8s linear infinite; }
+    .gate-inner { transform-box: fill-box; transform-origin: center; animation: spinCCW 5s linear infinite; }
+    .hud-tl { animation: hudLockTL 2.6s ease-in-out infinite; }
+    .hud-tr { animation: hudLockTR 2.6s ease-in-out infinite; }
+    .hud-bl { animation: hudLockBL 2.6s ease-in-out infinite; }
+    .hud-br { animation: hudLockBR 2.6s ease-in-out infinite; }
   `;
 
   const body = `
-    <g clip-path="url(#proj-clip)">
-      <g class="proj-glare">
-        <polygon points="-140,0 -40,0 -110,214 -210,214" fill="url(#proj-sheen)"/>
-      </g>
+    <rect x="10" y="10" width="610" height="194" rx="14" fill="url(#bp-grid)"/>
+
+    <!-- Breathing HUD corner lock brackets -->
+    <path class="hud-tl" d="M 16 32 L 16 16 L 32 16" fill="none" stroke="${palette.squares[4]}" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="hud-tr" d="M 598 16 L 614 16 L 614 32" fill="none" stroke="${palette.squares[4]}" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="hud-bl" d="M 16 182 L 16 198 L 32 198" fill="none" stroke="${palette.squares[4]}" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="hud-br" d="M 598 198 L 614 198 L 614 182" fill="none" stroke="${palette.squares[4]}" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Counter-rotating Dual-Gate emblem -->
+    <g transform="translate(566, 54)">
+      <circle class="gate-outer" cx="0" cy="0" r="22" fill="none" stroke="${palette.squares[3]}" stroke-width="2" stroke-dasharray="18 8 6 8"/>
+      <circle class="gate-inner" cx="0" cy="0" r="13" fill="none" stroke="${palette.squares[4]}" stroke-width="2.2" stroke-dasharray="24 16"/>
+      <circle cx="0" cy="0" r="4" fill="${palette.squares[4]}"/>
     </g>
-    <rect class="proj-laser" x="1" y="1" width="628" height="212" rx="18" fill="none" stroke="${palette.squares[4]}" stroke-width="2.4" stroke-linecap="round" filter="url(#proj-glow)"/>
-    ${cornerSq}
-    <g class="fade-in" style="animation-delay:0.1s">
-      <circle class="live-ring" cx="42" cy="39" r="5.5" fill="none" stroke="${palette.squares[4]}" stroke-width="1.8"/>
-      <circle cx="42" cy="39" r="5" fill="${palette.squares[4]}"/>
-      <text class="txt" x="58" y="46" font-size="22" font-weight="700">${esc(truncate(project.name, 26))}</text>
-    </g>
-    <text class="muted fade-in" x="34" y="88" font-size="15" style="animation-delay:0.2s">${esc(line1)}</text>
-    ${line2 ? `<text class="muted fade-in" x="34" y="112" font-size="15" style="animation-delay:0.26s">${esc(line2)}</text>` : ''}
+
+    <text class="txt" x="36" y="52" font-size="23" font-weight="700">${esc(truncate(project.name, 26))}</text>
+    <text class="muted" x="36" y="92" font-size="15">${esc(line1)}</text>
+    ${line2 ? `<text class="muted" x="36" y="116" font-size="15">${esc(line2)}</text>` : ''}
     ${tagEls.join('')}
-    <g class="fade-in" style="animation-delay:0.45s">
-      <rect x="478" y="165" width="12" height="12" rx="3" fill="${langBrand.color}"/>
-      <text x="498" y="176" font-size="13" font-weight="700" class="txt">${esc(truncate(project.language || 'Code', 12))}</text>
+    <g>
+      <rect x="478" y="163" width="12" height="12" rx="3" fill="${langBrand.color}"/>
+      <text x="498" y="174" font-size="13" font-weight="700" class="txt">${esc(truncate(project.language || 'Code', 12))}</text>
     </g>
   `;
 
@@ -1304,109 +1414,94 @@ async function renderProjectCard(project, index, palette, mode) {
   });
 }
 
-// ---------- 8. Link Button Cards (3D Arcade Press + Metallic Sheen + Kinetic Icon & Arrow) ----------
+// ---------- 8. Link Button Cards (3D Isometric Diagonal Switch + Coin-Flip Icon + Conveyor Chevrons) ----------
 
 async function renderLinkCard(link, index, palette, mode) {
   const key = String(link.icon || link.label || '').trim().toLowerCase();
   const brand = getBrandInfo(key, mode);
-  const enterDelay = (0.1 + index * 0.12).toFixed(2);
-  const waveDelay = (index * 1.4).toFixed(2);
+  const phaseDelay = (index * 1.5).toFixed(2);
 
   let topColor;
   let botColor;
-  let baseColor;
+  let extrudeColor;
   let borderColor;
 
   if (key.includes('github')) {
     topColor = '#343B46';
     botColor = '#181C22';
-    baseColor = '#07090D';
-    borderColor = mode === 'dark' ? '#525B66' : '#24292F';
+    extrudeColor = '#07090D';
+    borderColor = mode === 'dark' ? '#586270' : '#24292F';
   } else if (key.includes('linkedin')) {
-    topColor = '#1B86EE';
+    topColor = '#1C88F2';
     botColor = '#0A66C2';
-    baseColor = '#003D7A';
-    borderColor = '#4BA3FA';
+    extrudeColor = '#003A75';
+    borderColor = '#54ABFF';
   } else {
     topColor = shiftHex(brand.rawHex, 24);
     botColor = brand.rawHex;
-    baseColor = shiftHex(brand.rawHex, -48);
+    extrudeColor = shiftHex(brand.rawHex, -48);
     borderColor = shiftHex(brand.rawHex, 44);
   }
 
   const defs = `
-    <clipPath id="btn-clip-${index}">
-      <rect x="4" y="3" width="297" height="68" rx="16"/>
+    <clipPath id="chev-win-${index}">
+      <rect x="242" y="20" width="40" height="34"/>
     </clipPath>
-    <linearGradient id="link-face-${index}" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="lk-face-${index}" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="${topColor}"/>
       <stop offset="100%" stop-color="${botColor}"/>
     </linearGradient>
-    <linearGradient id="link-gloss-${index}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.3"/>
-      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="btn-sheen-${index}" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    <linearGradient id="lk-top-${index}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   `;
 
   const extraCss = `
-    @keyframes btnSwitchPress {
-      0%, 14%, 44%, 100% { transform: translateY(0); }
-      22% { transform: translateY(4px); }
-      32% { transform: translateY(-2px); }
+    @keyframes diagSwitch {
+      0%, 16%, 44%, 100% { transform: translate(0, 0); }
+      24% { transform: translate(4.5px, 5.5px); }
+      34% { transform: translate(-1px, -1px); }
     }
-    @keyframes btnShadowDip {
-      0%, 14%, 44%, 100% { opacity: ${mode === 'dark' ? '0.48' : '0.24'}; transform: scaleX(1); }
-      22% { opacity: 0.14; transform: scaleX(0.95); }
+    @keyframes diagShadow {
+      0%, 16%, 44%, 100% { opacity: ${mode === 'dark' ? '0.48' : '0.24'}; }
+      24% { opacity: 0.12; }
     }
-    @keyframes btnSheenSweep {
-      0%, 14% { transform: translateX(0); opacity: 0; }
-      20% { opacity: 1; }
-      44% { transform: translateX(420px); opacity: 0.9; }
-      48%, 100% { transform: translateX(420px); opacity: 0; }
+    @keyframes linkCoin {
+      0%, 18%, 46%, 100% { transform: scaleX(1); }
+      27% { transform: scaleX(0.06); }
+      35% { transform: scaleX(-1); }
+      41% { transform: scaleX(0.06); }
     }
-    @keyframes btnIconKick {
-      0%, 18%, 48%, 100% { transform: scale(1) rotate(0deg); }
-      26% { transform: scale(1.22) rotate(-10deg); }
-      35% { transform: scale(1.08) rotate(6deg); }
+    @keyframes chevConveyor {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(12px); }
     }
-    @keyframes arrowKinetic {
-      0%, 100% { transform: translateX(0); opacity: 0.85; }
-      50% { transform: translateX(6px); opacity: 1; }
-    }
-    .btn-press { animation: btnSwitchPress 4.4s cubic-bezier(.34,1.56,.64,1) infinite; }
-    .btn-shadow { transform-box: fill-box; transform-origin: center; animation: btnShadowDip 4.4s ease-in-out infinite; }
-    .btn-glare { animation: btnSheenSweep 4.4s ease-in-out infinite; }
-    .btn-icon { transform-box: fill-box; transform-origin: center; animation: btnIconKick 4.4s ease-in-out infinite; }
-    .arrow-move { animation: arrowKinetic 1.8s ease-in-out infinite; }
+    .diag-btn { animation: diagSwitch 4.2s cubic-bezier(.34,1.56,.64,1) infinite; }
+    .diag-shd { animation: diagShadow 4.2s ease-in-out infinite; }
+    .link-coin { transform-box: fill-box; transform-origin: center; animation: linkCoin 4.2s ease-in-out infinite; }
+    .chev-run { animation: chevConveyor 0.85s linear infinite; }
   `;
 
   const body = `
-    <g class="fade-in" style="animation-delay:${enterDelay}s">
-      <rect class="btn-shadow" x="6" y="14" width="293" height="68" rx="16" fill="#000000" style="animation-delay:${waveDelay}s"/>
-      <rect x="4" y="9" width="297" height="68" rx="16" fill="${baseColor}"/>
-      <g class="btn-press" style="animation-delay:${waveDelay}s">
-        <g clip-path="url(#btn-clip-${index})">
-          <rect x="4" y="3" width="297" height="68" rx="16" fill="url(#link-face-${index})"/>
-          <rect x="6" y="5" width="293" height="31" rx="14" fill="url(#link-gloss-${index})"/>
-          <g class="btn-glare" style="animation-delay:${waveDelay}s">
-            <polygon points="-70,0 -15,0 -50,76 -105,76" fill="url(#btn-sheen-${index})"/>
-          </g>
+    <rect class="diag-shd" x="11" y="13" width="290" height="66" rx="16" fill="#000000" style="animation-delay:${phaseDelay}s"/>
+    <rect x="8" y="9" width="290" height="66" rx="16" fill="${extrudeColor}"/>
+    <g class="diag-btn" style="animation-delay:${phaseDelay}s">
+      <rect x="3" y="3" width="290" height="66" rx="16" fill="url(#lk-face-${index})" stroke="${borderColor}" stroke-width="1.5"/>
+      <rect x="5" y="5" width="286" height="30" rx="14" fill="url(#lk-top-${index})"/>
+      <rect x="17" y="14" width="44" height="44" rx="11" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1"/>
+      <g class="link-coin" style="animation-delay:${phaseDelay}s">
+        <g transform="translate(27, 24) scale(1)">
+          <path d="${brand.path}" fill="#FFFFFF"/>
         </g>
-        <rect x="4" y="3" width="297" height="68" rx="16" fill="none" stroke="${borderColor}" stroke-width="1.5"/>
-        <rect x="18" y="15" width="44" height="44" rx="11" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1"/>
-        <g class="btn-icon" style="animation-delay:${waveDelay}s">
-          <g transform="translate(28, 25) scale(1)">
-            <path d="${brand.path}" fill="#FFFFFF"/>
-          </g>
-        </g>
-        <text x="80" y="44" font-size="19" font-weight="700" fill="#FFFFFF">${esc(link.label)}</text>
-        <g class="arrow-move">
-          <text x="276" y="44" text-anchor="end" font-size="21" font-weight="700" fill="#FFFFFF">→</text>
+      </g>
+      <text x="78" y="43" font-size="19" font-weight="700" fill="#FFFFFF">${esc(link.label)}</text>
+      <g clip-path="url(#chev-win-${index})">
+        <g class="chev-run">
+          <text x="234" y="44" font-size="22" font-weight="700" fill="#FFFFFF" opacity="0.35">›</text>
+          <text x="246" y="44" font-size="22" font-weight="700" fill="#FFFFFF" opacity="0.65">›</text>
+          <text x="258" y="44" font-size="22" font-weight="700" fill="#FFFFFF" opacity="1">›</text>
+          <text x="270" y="44" font-size="22" font-weight="700" fill="#FFFFFF" opacity="0.65">›</text>
         </g>
       </g>
     </g>
@@ -1419,52 +1514,57 @@ async function renderLinkCard(link, index, palette, mode) {
     defs,
     extraCss,
     body,
-    textUsed: `${link.label} →`,
+    textUsed: `${link.label} ›`,
     hideFrame: true,
   });
 }
 
-// ---------- 9. Footer Card (Warp-Speed Plasma Commit Stream) ----------
+// ---------- 9. Footer Card (Seamless Clipped Commit Conveyor into [main] Port) ----------
 
 async function renderFooter(palette) {
-  const bars = 28;
-  const barEls = Array.from({ length: bars }, (_, i) => {
-    const shade = palette.squares[Math.min(4, Math.floor((i / bars) * 4) + 1)];
-    const enterDelay = (0.08 + i * 0.025).toFixed(2);
-    const warpDelay = (i * 0.065).toFixed(2);
-    return `<g class="sq-pop" style="animation-delay:${enterDelay}s">
-      <rect class="warp-bar" x="${356 + i * 20}" y="47" width="15" height="15" rx="3.5" fill="${shade}" style="animation-delay:${warpDelay}s"/>
-    </g>`;
+  // 34 blocks at 20px pitch (4-shade repeating cycle = 80px exact seamless loop)
+  const blocks = Array.from({ length: 34 }, (_, i) => {
+    const shade = palette.squares[(i % 4) + 1];
+    return `<rect x="${276 + i * 20}" y="47" width="14" height="14" rx="3.5" fill="${shade}"/>`;
   }).join('');
 
   const defs = `
-    <filter id="ft-glow" x="-10%" y="-40%" width="120%" height="180%">
-      <feGaussianBlur stdDeviation="2.2" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
+    <clipPath id="pipe-window">
+      <rect x="348" y="40" width="584" height="28" rx="6"/>
+    </clipPath>
+    <linearGradient id="pipe-fade-l" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="${palette.card}" stop-opacity="1"/>
+      <stop offset="100%" stop-color="${palette.card}" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pipe-fade-r" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="${palette.card}" stop-opacity="0"/>
+      <stop offset="100%" stop-color="${palette.card}" stop-opacity="1"/>
+    </linearGradient>
   `;
 
   const extraCss = `
-    @keyframes warpPulse {
-      0%, 62%, 100% { opacity: 0.35; transform: scale(0.84); }
-      74% { opacity: 1; transform: scale(1.25); }
-      86% { opacity: 0.72; transform: scale(1); }
+    @keyframes conveyorShift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(80px); }
     }
-    @keyframes ackFlash {
-      0%, 68%, 100% { opacity: 0.75; }
-      82% { opacity: 1; }
+    @keyframes portBeat {
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 1; }
     }
-    .warp-bar { transform-box: fill-box; transform-origin: center; animation: warpPulse 2.8s ease-in-out infinite; }
-    .ack-txt { animation: ackFlash 2.8s ease-in-out 1.75s infinite; }
+    .pipe-stream { animation: conveyorShift 1.8s linear infinite; }
+    .port-ack { animation: portBeat 1.8s ease-in-out infinite; }
   `;
 
   const body = `
-    <text class="txt fade-in" x="44" y="61" font-size="18" font-weight="700" style="animation-delay:0.05s">$ git push origin main</text>
-    <g filter="url(#ft-glow)">${barEls}</g>
-    <text class="ack-txt" x="1236" y="61" text-anchor="end" font-size="16" font-weight="700" fill="${palette.squares[4]}">Everything up-to-date</text>
+    <text class="txt" x="44" y="61" font-size="18" font-weight="700">$ git push origin main</text>
+    <g clip-path="url(#pipe-window)">
+      <g class="pipe-stream">${blocks}</g>
+      <rect x="348" y="40" width="44" height="28" fill="url(#pipe-fade-l)"/>
+      <rect x="888" y="40" width="44" height="28" fill="url(#pipe-fade-r)"/>
+    </g>
+    <rect x="942" y="40" width="66" height="28" rx="7" fill="${palette.squares[0]}" stroke="${palette.squares[3]}" stroke-width="1.4"/>
+    <text class="port-ack" x="975" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="${palette.squares[4]}">[main]</text>
+    <text class="port-ack" x="1236" y="61" text-anchor="end" font-size="16" font-weight="700" fill="${palette.squares[4]}">Everything up-to-date</text>
   `;
 
   return wrapSvg({
@@ -1474,7 +1574,7 @@ async function renderFooter(palette) {
     defs,
     extraCss,
     body,
-    textUsed: '$ git push origin main Everything up-to-date',
+    textUsed: '$ git push origin main [main] Everything up-to-date',
   });
 }
 
@@ -1585,7 +1685,7 @@ async function main() {
     await saveCard(`about-${mode}.svg`, await renderAbout(config, palette));
     await saveCard(`stack-${mode}.svg`, await renderStack(config, palette, mode));
     await saveCard(`stats-${mode}.svg`, await renderStats(data, palette));
-    await saveCard(`languages-${mode}.svg`, await renderLanguages(data, palette));
+    await saveCard(`languages-${mode}.svg`, await renderLanguages(data, palette, mode));
     await saveCard(`streak-${mode}.svg`, await renderStreak(data, palette));
     await saveCard(`projects-heading-${mode}.svg`, await renderProjectsHeading(palette));
 
